@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Random Word Generator</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #f5f5f5; background: radial-gradient(circle at top, #263b62, #111827 65%);
+    }
+    main {
+      width: min(100%, 680px); padding: 38px; text-align: center;
+      background: rgba(20, 29, 46, .94); border: 1px solid rgba(255,255,255,.12);
+      border-radius: 24px; box-shadow: 0 24px 70px rgba(0,0,0,.35);
+    }
+    h1 { margin: 0 0 10px; font-size: clamp(2rem, 6vw, 3rem); }
+    .subtitle { margin: 0 0 30px; color: #aebbd0; }
+    .words { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 26px 0; }
+    .word-card { min-width: 0; padding: 22px 10px; background: #202d44; border: 1px solid #354663; border-radius: 16px; }
+    .part { display: block; margin-bottom: 10px; color: #9eb4d5; font-size: .75rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+    .word { display: block; overflow-wrap: anywhere; font-size: clamp(1.1rem, 4vw, 1.7rem); font-weight: 750; }
+    button {
+      border: 0; border-radius: 12px; padding: 14px 24px; color: #101827;
+      background: #8bd5ff; font: inherit; font-weight: 750; cursor: pointer;
+      transition: transform .15s ease, background .15s ease;
+    }
+    button:hover { background: #b0e3ff; transform: translateY(-2px); }
+    button:active { transform: translateY(0); }
+    button:focus-visible { outline: 3px solid white; outline-offset: 4px; }
+    .hint { margin: 18px 0 0; color: #8192ad; font-size: .85rem; }
+    @media (max-width: 480px) {
+      main { padding: 26px 14px; }
+      .words { gap: 7px; }
+      .word-card { padding: 16px 5px; }
+      .part { font-size: .62rem; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Random Word Generator</h1>
+    <p class="subtitle">Generate a random three-word phrase.</p>
+    <section class="words" aria-live="polite" aria-atomic="true">
+      <div class="word-card"><span class="part">Verb</span><span class="word" id="verb">wander</span></div>
+      <div class="word-card"><span class="part">Article</span><span class="word" id="article">the</span></div>
+      <div class="word-card"><span class="part">Noun</span><span class="word" id="noun">galaxy</span></div>
+    </section>
+    <button id="generate" type="button">Generate words</button>
+    <p class="hint" id="count"></p>
+  </main>
+<script>
+  // A larger word bank: 150 verbs and 200 nouns.
+  const verbs = [
+    "abandon","absorb","accelerate","accept","accompany","achieve","admire","adopt","advance","advertise",
+    "aggravate","agree","alert","amuse","analyze","announce","answer","apologize","appear","approach",
+    "argue","arrange","arrive","ask","assemble","attack","attempt","avoid","bake","balance",
+    "bark","bathe","believe","bend","blink","blossom","boil","borrow","bounce","breathe",
+    "brighten","broadcast","brush","build","calculate","capture","carry","carve","celebrate","challenge",
+    "change","chase","cheer","chew","clap","climb","collect","command","communicate","compare",
+    "compete","complain","complete","concentrate","confuse","connect","consider","construct","continue","cook",
+    "copy","cough","create","cross","crush","dance","decide","deliver","demand","describe",
+    "design","destroy","discover","discuss"," dive","divide","drag","dream","drift","drink",
+    "drive","drop","earn","educate","embarrass","encourage","escape","examine","exchange","excite",
+    "exercise","exist","expand","explore","face","fail","fetch","fight","float","follow",
+    "forgive","freeze","gather","glance","glow","grab","greet","grin","grow","guard",
+    "guess","handle","happen","hatch","heal","help","hide","hike","imagine","improve",
+    "increase","influence","inspect","invent","invite","jog","juggle","jump","kick","laugh",
+    "learn","lift","listen","march","measure","melt","memorize","mix","notice","observe",
+    "organize","paint","perform","persuade","plant","polish","protect","question","race","rescue"
+  ].map(w => w.trim());
+
+  const articles = ["a", "an", "the", "your"];
+
+  const nouns = [
+    "accordion","adventure","airplane","airport","albatross","alchemist","alligator","almond","ambulance","anchor",
+    "angel","animal","ankle","antenna","antelope","anvil","apartment","apple","apricot","aquarium",
+    "arch","armadillo","arrow","artist","asteroid","attic","avalanche","avocado","backpack","badger",
+    "bakery","balloon","bamboo","banana","bandage","banjo","barn","barrel","basket","battery",
+    "beacon","beach","beaver","bedroom","bee","bell","bicycle","billboard","bird","blacksmith",
+    "blanket","blizzard","blueberry","boat","boomerang","bottle","boulder","bracelet","brain","bridge",
+    "broccoli","broom","bubble","bucket","buffalo","bulldozer","butterfly","cabin","cactus","cage",
+    "calculator","camel","camera","campfire","candle","cannon","canoe","canyon","caravan","carpenter",
+    "carpet","carrot","castle","cathedral","cave","celery","cellar","centaur","chain","chair",
+    "chameleon","chandelier","cheetah","cherry","chessboard","chimney","chocolate","church","cinnamon","cliff",
+    "clock","cloud","clown","coconut","coffin","comet","compass","computer","concert","cookie",
+    "copper","coral","cornfield","cottage","crab","cradle","crater","crocodile","crown","crystal",
+    "cupcake","dagger","daisy","dandelion","dashboard","deer","desert","diamond","dinosaur","dolphin",
+    "doorway","dragon","drawer","dream","drill","drum","duck","eagle","earthquake","eclipse",
+    "elephant","emerald","engine","envelope","escalator","factory","falcon","feather","fence","fern",
+    "firefighter","fireplace","firework","fish","flag","flamingo","flashlight","flower","flute","forest",
+    "fountain","fox","frog","furnace","galaxy","galley","garage","garden","garlic","gazebo",
+    "geyser","ghost","giraffe","glacier","glove","goblin","goldfish","gondola","goose","gorilla",
+    "grapefruit","greenhouse","grenade","guitar","hammer","hamster","harbor","harmonica","harvest","hat",
+    "hawk","hedgehog","helicopter","helmet","hippopotamus","honeycomb","horse","hospital","hourglass","house",
+    "igloo","iguana","incubator","insect","island","ivory","jacket","jaguar","jellyfish","jewel",
+    "journal","jungle","kangaroo","kayak","kettle","key","keyboard","kingdom","kitchen","koala",
+    "ladder","lantern","lavender","lighthouse","lizard","lobster","locket","magnet","mailbox","marble",
+    "marshmallow","meadow","medallion","meteor","microscope","midnight","mirror","moose","motorcycle","mountain",
+    "mushroom","necklace","needle","notebook","octopus","olive","omelet","orchard","ostrich","otter",
+    "owl","pancake","panther","parachute","parrot","peacock","peanut","penguin","pepper","perfume",
+    "phoenix","piano","pineapple","pirate","planet","platypus","playground","pocket","porcupine","pumpkin",
+    "pyramid","quartz","quilt","rabbit","raccoon","rainbow","raven","refrigerator","river","robot",
+    "rocket","rooster","sailboat","sandcastle","sandwich","satellite","saxophone","scarecrow","scorpion","seahorse",
+    "seashell","shampoo","shipwreck","skeleton","skyscraper","sloth","snowflake","snowman","spaceship","sphinx",
+    "spider","spoon","squirrel","staircase","starfish","statue","stethoscope","storm","submarine","sunflower",
+    "sunglasses","sword","teapot","telescope","thunder","tiger","toaster","tornado","tortoise","treasure",
+    "triangle","trombone","trumpet","turtle","typewriter","unicorn","universe","urchin","utensil","valley",
+    "vampire","vase","velvet","village","violin","volcano","vulture","waffle","walrus","wardrobe",
+    "waterfall","watermelon","whale","wheelbarrow","windmill","window","wizard","wolverine","xylophone","yacht", "fart",
+    "yak","yogurt","zeppelin","zebra","zipper","zookeeper"
+  ];
+
+  function pick(list) {
+    return list[Math.floor(Math.random() * list.length)];
+  }
+
+  function generateWords() {
+    const verb = pick(verbs);
+    const noun = pick(nouns);
+    const article = pick(articles);
+    document.getElementById("verb").textContent = verb;
+    document.getElementById("article").textContent = article;
+    document.getElementById("noun").textContent = noun;
+  }
+
+  document.getElementById("count").textContent =
+    `${verbs.length} verbs · ${nouns.length} nouns · ${articles.length} article options`;
+  document.getElementById("generate").addEventListener("click", generateWords);
+  generateWords();
+</script>
+</body>
+</html>
